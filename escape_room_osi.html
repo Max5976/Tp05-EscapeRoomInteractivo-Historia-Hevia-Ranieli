@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Viaje del Mensaje — Escape Room OSI</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a14;
+    --panel: #0a1628;
+    --panel2: #0d1e38;
+    --border: #1a3a6b;
+    --glow: #00d4ff;
+    --glow2: #ff6b35;
+    --glow3: #39ff14;
+    --text: #c8e4ff;
+    --text-dim: #5a7fa0;
+    --success: #39ff14;
+    --error: #ff3355;
+    --gold: #ffd700;
+    --purple: #b44fff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scanline effect */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* ── HEADER ── */
+  .game-header {
+    text-align: center;
+    padding: 30px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 30px;
+    position: relative;
+  }
+
+  .game-header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--glow), var(--purple), var(--glow2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(0,212,255,0.5));
+  }
+
+  .game-header .subtitle {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* ── LAYER PROGRESS ── */
+  .layer-nav {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .layer-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    transition: all 0.4s ease;
+    background: var(--panel);
+    position: relative;
+  }
+
+  .layer-dot.active {
+    border-color: var(--glow);
+    color: var(--glow);
+    box-shadow: 0 0 14px var(--glow), inset 0 0 8px rgba(0,212,255,0.1);
+    animation: pulse-dot 1.5s ease-in-out infinite;
+  }
+
+  .layer-dot.done {
+    border-color: var(--success);
+    color: var(--success);
+    background: rgba(57,255,20,0.08);
+    box-shadow: 0 0 10px rgba(57,255,20,0.4);
+  }
+
+  .layer-dot.done::after {
+    content: '✓';
+    position: absolute;
+    font-size: 0.9rem;
+  }
+
+  .layer-dot.done span { display: none; }
+
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 14px var(--glow), inset 0 0 8px rgba(0,212,255,0.1); }
+    50% { box-shadow: 0 0 24px var(--glow), inset 0 0 16px rgba(0,212,255,0.2); }
+  }
+
+  /* ── SCREEN BASE ── */
+  .screen { display: none; animation: fadeIn 0.5s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── INTRO SCREEN ── */
+  .intro-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .intro-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--glow), transparent);
+  }
+
+  .intro-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 4rem;
+    margin-bottom: 10px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .intro-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--glow);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+    text-shadow: 0 0 20px var(--glow);
+  }
+
+  .intro-text {
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--text);
+    max-width: 600px;
+    margin: 0 auto 28px;
+  }
+
+  .layers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    margin: 24px 0;
+    text-align: left;
+  }
+
+  .layer-chip {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-color 0.2s;
+  }
+
+  .layer-chip:hover { border-color: var(--glow); }
+
+  .layer-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    color: var(--glow);
+    border: 1px solid var(--glow);
+    border-radius: 4px;
+    padding: 2px 6px;
+    flex-shrink: 0;
+  }
+
+  /* ── CARD / PANEL ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--glow), transparent);
+  }
+
+  .card-layer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    color: var(--glow);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .card-layer-badge .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--glow);
+    animation: blink 1s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .card h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--glow);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .story-text {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--panel2);
+    border-left: 3px solid var(--glow2);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    font-style: italic;
+  }
+
+  /* ── QUESTION AREA ── */
+  .question-block {
+    background: var(--panel2);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+  }
+
+  .question-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .question-text {
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .question-text strong {
+    color: var(--gold);
+  }
+
+  /* Hint */
+  .hint-toggle {
+    background: none;
+    border: 1px solid rgba(255,107,53,0.4);
+    color: var(--glow2);
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+
+  .hint-toggle:hover {
+    background: rgba(255,107,53,0.1);
+    border-color: var(--glow2);
+    box-shadow: 0 0 10px rgba(255,107,53,0.3);
+  }
+
+  .hint-box {
+    display: none;
+    background: rgba(255,107,53,0.06);
+    border: 1px solid rgba(255,107,53,0.25);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    color: var(--glow2);
+    margin-bottom: 12px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .hint-box.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  /* Options (multiple choice) */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .opt-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 18px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .opt-btn::before {
+    content: attr(data-letter);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .opt-btn:hover {
+    border-color: var(--glow);
+    color: var(--glow);
+    background: rgba(0,212,255,0.06);
+    transform: translateX(4px);
+  }
+
+  .opt-btn:hover::before {
+    border-color: var(--glow);
+    color: var(--glow);
+  }
+
+  .opt-btn.correct {
+    border-color: var(--success);
+    color: var(--success);
+    background: rgba(57,255,20,0.07);
+    pointer-events: none;
+  }
+
+  .opt-btn.correct::before { border-color: var(--success); color: var(--success); }
+
+  .opt-btn.wrong {
+    border-color: var(--error);
+    color: var(--error);
+    background: rgba(255,51,85,0.07);
+    pointer-events: none;
+    animation: shake 0.4s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+
+  /* Text input answer */
+  .answer-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: stretch;
+  }
+
+  .answer-input {
+    flex: 1;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 18px;
+    color: var(--glow);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .answer-input:focus {
+    border-color: var(--glow);
+    box-shadow: 0 0 12px rgba(0,212,255,0.25);
+  }
+
+  .answer-input.correct {
+    border-color: var(--success);
+    box-shadow: 0 0 12px rgba(57,255,20,0.3);
+    color: var(--success);
+  }
+
+  .answer-input.wrong {
+    border-color: var(--error);
+    box-shadow: 0 0 12px rgba(255,51,85,0.3);
+    color: var(--error);
+    animation: shake 0.4s ease;
+  }
+
+  .submit-btn {
+    background: linear-gradient(135deg, #0066aa, #0099dd);
+    border: 1px solid var(--glow);
+    color: #fff;
+    border-radius: 8px;
+    padding: 12px 22px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .submit-btn:hover {
+    box-shadow: 0 0 16px rgba(0,212,255,0.5);
+    transform: translateY(-1px);
+  }
+
+  .submit-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Feedback message */
+  .feedback {
+    display: none;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-top: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.success {
+    background: rgba(57,255,20,0.08);
+    border: 1px solid rgba(57,255,20,0.35);
+    color: var(--success);
+  }
+  .feedback.fail {
+    background: rgba(255,51,85,0.08);
+    border: 1px solid rgba(255,51,85,0.35);
+    color: var(--error);
+  }
+
+  /* Segment reorder puzzle */
+  .segments-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .segment-tag {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--glow);
+    cursor: grab;
+    user-select: none;
+    transition: all 0.2s;
+  }
+
+  .segment-tag:hover {
+    border-color: var(--glow);
+    box-shadow: 0 0 8px rgba(0,212,255,0.3);
+    transform: scale(1.04);
+  }
+
+  .segment-tag.dragging {
+    opacity: 0.4;
+    cursor: grabbing;
+  }
+
+  .drop-zone {
+    min-height: 48px;
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    margin: 10px 0;
+    transition: border-color 0.2s;
+  }
+
+  .drop-zone.dragover { border-color: var(--glow); background: rgba(0,212,255,0.04); }
+
+  /* Boss bits grid */
+  .bits-container {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--glow);
+    background: var(--panel2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 14px 0;
+    letter-spacing: 0.2em;
+    line-height: 2;
+  }
+
+  .bit-unknown {
+    color: var(--error);
+    font-weight: 700;
+    display: inline-block;
+    animation: blink 0.8s step-start infinite;
+  }
+
+  .bit-solved {
+    color: var(--success);
+    font-weight: 700;
+    transition: color 0.3s;
+  }
+
+  .boss-questions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .boss-q {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    transition: border-color 0.3s;
+  }
+
+  .boss-q.solved { border-color: var(--success); background: rgba(57,255,20,0.04); }
+
+  .boss-q-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    color: var(--glow2);
+    border: 1px solid var(--glow2);
+    border-radius: 4px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+  }
+
+  .boss-q-text { flex: 1; font-size: 0.95rem; min-width: 160px; }
+
+  .boss-q-input {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: var(--glow);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    width: 140px;
+    text-transform: uppercase;
+    transition: border-color 0.2s;
+  }
+
+  .boss-q-input:focus { border-color: var(--glow); }
+  .boss-q-input.correct { border-color: var(--success); color: var(--success); }
+  .boss-q-input.wrong { border-color: var(--error); color: var(--error); animation: shake 0.4s ease; }
+
+  .boss-q-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .boss-q-btn:hover { border-color: var(--glow); color: var(--glow); }
+
+  .boss-q-result {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--success);
+    width: 30px;
+    text-align: center;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
+  /* CODE UNLOCK */
+  .unlock-box {
+    background: linear-gradient(135deg, rgba(0,212,255,0.05), rgba(180,79,255,0.05));
+    border: 1px solid var(--glow);
+    border-radius: 12px;
+    padding: 24px 28px;
+    text-align: center;
+    margin-top: 20px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .unlock-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--glow), transparent);
+    animation: slide-line 2s linear infinite;
+  }
+
+  @keyframes slide-line {
+    0% { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  .unlock-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .unlock-code {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 2rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(255,215,0,0.6);
+    margin-bottom: 14px;
+    word-break: break-all;
+  }
+
+  .next-btn {
+    background: linear-gradient(135deg, #003366, #0055aa);
+    border: 1px solid var(--glow);
+    color: var(--glow);
+    border-radius: 8px;
+    padding: 12px 28px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+  }
+
+  .next-btn:hover {
+    box-shadow: 0 0 20px rgba(0,212,255,0.5);
+    transform: translateY(-2px);
+  }
+
+  /* ── VICTORY ── */
+  .victory-screen {
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .victory-icon {
+    font-size: 5rem;
+    animation: float 2s ease-in-out infinite;
+    margin-bottom: 14px;
+  }
+
+  .victory-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--gold), var(--glow2), var(--glow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+    letter-spacing: 0.05em;
+  }
+
+  .victory-sub {
+    font-size: 1.05rem;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+
+  .code-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 24px 0;
+    text-align: left;
+  }
+
+  .code-summary-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  .code-summary-layer {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+
+  .code-summary-code {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+
+  .restart-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 12px 28px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    margin-top: 20px;
+  }
+
+  .restart-btn:hover { border-color: var(--glow); color: var(--glow); }
+
+  /* progress bar */
+  .progress-bar-wrap {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 0 24px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--glow), var(--purple));
+    transition: width 0.6s ease;
+    box-shadow: 0 0 8px var(--glow);
+  }
+
+  /* Particles canvas */
+  #particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+  /* Tries counter */
+  .tries-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .try-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--glow);
+    transition: background 0.2s;
+  }
+  .try-dot.used { background: var(--error); }
+
+  /* TYPE INDICATOR */
+  .type-pill {
+    display: inline-block;
+    background: rgba(180,79,255,0.1);
+    border: 1px solid rgba(180,79,255,0.35);
+    color: var(--purple);
+    border-radius: 12px;
+    padding: 2px 12px;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-family: 'Orbitron', monospace;
+    margin-bottom: 10px;
+  }
+
+  /* Bits reorder */
+  .bits-solve-area { margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div id="app">
+  <header class="game-header">
+    <h1>🔐 El Viaje del Mensaje</h1>
+    <div class="subtitle">Escape Room · Modelo OSI · Seminario de Informática</div>
+  </header>
+
+  <!-- Layer navigation dots -->
+  <div class="layer-nav" id="layerNav">
+    <div class="layer-dot" id="dot-0"><span>7</span></div>
+    <div class="layer-dot" id="dot-1"><span>6</span></div>
+    <div class="layer-dot" id="dot-2"><span>5</span></div>
+    <div class="layer-dot" id="dot-3"><span>4</span></div>
+    <div class="layer-dot" id="dot-4"><span>3</span></div>
+    <div class="layer-dot" id="dot-5"><span>2</span></div>
+    <div class="layer-dot" id="dot-6"><span>1</span></div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+
+  <!-- ══════════ INTRO ══════════ -->
+  <div class="screen active" id="screen-intro">
+    <div class="intro-box">
+      <div class="intro-logo">📡</div>
+      <div class="intro-title">El Viaje del Mensaje</div>
+      <p class="intro-text">
+        Bienvenido a la <strong>Torre OSI Company Limited</strong>. Un mensaje crítico debe atravesar los 7 pisos de la torre, desde la Capa de Aplicación hasta la Capa Física.<br><br>
+        Cada piso esconde un acertijo. Desbloqueá el código de cada capa para poder avanzar. ¿Podés completar el recorrido completo?
+      </p>
+      <div class="layers-list">
+        <div class="layer-chip"><span class="layer-num">7</span> Capa de Aplicación</div>
+        <div class="layer-chip"><span class="layer-num">6</span> Capa de Presentación</div>
+        <div class="layer-chip"><span class="layer-num">5</span> Capa de Sesión</div>
+        <div class="layer-chip"><span class="layer-num">4</span> Capa de Transporte</div>
+        <div class="layer-chip"><span class="layer-num">3</span> Capa de Red</div>
+        <div class="layer-chip"><span class="layer-num">2</span> Capa de Enlace</div>
+        <div class="layer-chip"><span class="layer-num">1</span> Capa Física — Boss Final 🔥</div>
+      </div>
+      <button class="next-btn" onclick="startGame()">▶ INICIAR MISIÓN</button>
+    </div>
+  </div>
+
+  <!-- ══════════ LAYER 7: APLICACIÓN ══════════ -->
+  <div class="screen" id="screen-0">
+    <div class="card">
+      <div class="card-layer-badge"><span class="dot"></span> Capa 7 — Aplicación</div>
+      <h2>🏢 Piso 7: El Código Oculto</h2>
+      <div class="story-text">
+        Llegás al séptimo piso de la Torre OSI Company Limited. Aquí nacen todos los mensajes. Las aplicaciones hablan entre sí a través de servicios de red. Para avanzar, deberás responder correctamente las 4 preguntas. La primera letra de cada respuesta forma el código de desbloqueo.
+      </div>
+
+      <!-- Q1 -->
+      <div class="question-block" id="app-q1">
+        <div class="question-label">// Pregunta 1 de 4</div>
+        <div class="question-text">Soy la palabra que define a los vínculos y te permite saltar de una página a otra. ¿Quién soy?</div>
+        <button class="hint-toggle" onclick="toggleHint('hint-app1')">💡 Ver pista</button>
+        <div class="hint-box" id="hint-app1">No es texto normal, está <strong>híper</strong>comprimido.</div>
+        <div class="answer-row">
+          <input class="answer-input" id="in-app1" placeholder="Tu respuesta..." maxlength="30" onkeydown="if(event.key==='Enter') checkText('in-app1','HIPERTEXTO','app-q1','app-letter1','H',nextAppQ,1)">
+          <button class="submit-btn" onclick="checkText('in-app1','HIPERTEXTO','app-q1','app-letter1','H',nextAppQ,1)">ENVIAR</button>
+        </div>
+        <div class="feedback" id="fb-app1"></div>
+        <div class="tries-row" id="tries-app1"></div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="question-block" id="app-q2" style="display:none">
+        <div class="question-label">// Pregunta 2 de 4</div>
+        <div class="question-text">Entre estos tres elementos soy un intruso — no pertenezco a esta capa. ¿Eres capaz de deducirlo?</div>
+        <div class="options" id="opts-app2">
+          <button class="opt-btn" data-letter="A" onclick="checkOption(this,'DNS','TCP','app-letter2','T',nextAppQ,2)">DNS</button>
+          <button class="opt-btn" data-letter="B" onclick="checkOption(this,'FTP','TCP','app-letter2','T',nextAppQ,2)">FTP</button>
+          <button class="opt-btn" data-letter="C" onclick="checkOption(this,'TCP','TCP','app-letter2','T',nextAppQ,2)">TCP</button>
+        </div>
+        <div class="feedback" id="fb-app2"></div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="question-block" id="app-q3" style="display:none">
+        <div class="question-label">// Pregunta 3 de 4</div>
+        <div class="question-text">Me preparan y me muestran en esta capa; soy una palabra muy general y le doy conocimiento a las personas. ¿Quién soy?</div>
+        <button class="hint-toggle" onclick="toggleHint('hint-app3')">💡 Ver pista</button>
+        <div class="hint-box" id="hint-app3">Soy <strong>informativo/a</strong>.</div>
+        <div class="answer-row">
+          <input class="answer-input" id="in-app3" placeholder="Tu respuesta..." maxlength="30" onkeydown="if(event.key==='Enter') checkText('in-app3','INFORMACIÓN','app-q3','app-letter3','I',nextAppQ,3)">
+          <button class="submit-btn" onclick="checkText('in-app3','INFORMACIÓN','app-q3','app-letter3','I',nextAppQ,3)">ENVIAR</button>
+        </div>
+        <div class="feedback" id="fb-app3"></div>
+        <div class="tries-row" id="tries-app3"></div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="question-block" id="app-q4" style="display:none">
+        <div class="question-label">// Pregunta 4 de 4</div>
+        <div class="question-text">Permito que programas o aplicaciones accedan a servicios de red como el correo electrónico o la navegación web. ¿Cuál es la última palabra de mi nombre completo?</div>
+        <button class="hint-toggle" onclick="toggleHint('hint-app4')">💡 Ver pista</button>
+        <div class="hint-box" id="hint-app4">Estoy en un alto <strong>nivel</strong>.</div>
+        <div class="answer-row">
+          <input class="answer-input" id="in-app4" placeholder="Tu respuesta..." maxlength="30" onkeydown="if(event.key==='Enter') checkText('in-app4','APLICACIÓN','app-q4','app-letter4','A',finishLayer0,4)">
+          <button class="submit-btn" onclick="checkText('in-app4','APLICACIÓN','app-q4','app-letter4','A',finishLayer0,4)">ENVIAR</button>
+        </div>
+        <div class="feedback" id="fb-app4"></div>
+        <div class="tries-row" id="tries-app4"></div>
+      </div>
+
+      <!-- Code build display -->
+      <div id="app-code-build" style="display:none; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-top:14px;">
+        <div class="question-label">// Primeras letras recolectadas</div>
+        <div style="font-family:'Share Tech Mono',monospace; font-size:1.5rem; letter-spacing:0.4em; color:var(--gold); margin-top:6px;">
+          <span id="app-letter1" style="opacity:0.2">_</span><span id="app-letter2" style="opacity:0.2">_</span><span id="app-letter3" style="opacity:0.2">_</span><span id="app-letter4" style="opacity:0.2">_</span>
+        </div>
+      </div>
+
+      <div class="unlock-box" id="unlock-0" style="display:none">
+        <div class="unlock-label">🔓 Código Desbloqueado — Capa 7</div>
+        <div class="unlock-code">HTIA</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px;">Las primeras letras de tus respuestas formaron la clave. ¡Acceso concedido al Piso 6!</p>
+        <button class="next-btn" onclick="goToLayer(1)">DESCENDER AL PISO 6 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ LAYER 6: PRESENTACIÓN ══════════ -->
+  <div class="screen" id="screen-1">
+    <div class="card">
+      <div class="card-layer-badge"><span class="dot"></span> Capa 6 — Presentación</div>
+      <h2>🏢 Piso 6: El Mensaje Secreto</h2>
+      <div class="story-text">
+        Sos el gerente de oficina en el sexto piso de la enorme torre. Desde el séptimo piso llegan mensajes que contienen información clasificada de los mayores inversores de la empresa. Al asomarte por la ventana, te das cuenta que esos mensajes deberán atravesar muchas zonas donde podrían ser interceptados por personas no autorizadas.<br><br>
+        Para mantener la información en secreto, esta no puede ser enviada tal como está. Tenés que lograr que sea incomprensible en tránsito, pero que pueda descifrarse al llegar a destino.<br><br>
+        Recorrés la oficina buscando soluciones. Ves documentos, computadoras, diccionarios y manuales. Sabés que podrías <em>comprimir</em> la información, pero esa no es la respuesta que buscás. Para garantizar la <strong>seguridad de los datos</strong> existe otro proceso.
+      </div>
+
+      <div class="question-block">
+        <div class="question-label">// Desafío Único</div>
+        <div class="question-text">¿Qué proceso debés utilizar para <strong>proteger los datos</strong> antes de enviarlos, de modo que sean incomprensibles en tránsito pero recuperables en destino?</div>
+        <button class="hint-toggle" onclick="toggleHint('hint-pres1')">💡 Ver pista</button>
+        <div class="hint-box" id="hint-pres1">Una versión de la palabra ya apareció en la historia que acabás de leer...</div>
+        <div class="answer-row">
+          <input class="answer-input" id="in-pres1" placeholder="Tu respuesta..." maxlength="30" onkeydown="if(event.key==='Enter') checkTextDirect('in-pres1',['CIFRADO','CIFRAR','ENCRIPTACIÓN','ENCRIPTADO','ENCRIPTAR'],'fb-pres1',finishLayer1)">
+          <button class="submit-btn" onclick="checkTextDirect('in-pres1',['CIFRADO','CIFRAR','ENCRIPTACIÓN','ENCRIPTADO','ENCRIPTAR'],'fb-pres1',finishLayer1)">ENVIAR</button>
+        </div>
+        <div class="feedback" id="fb-pres1"></div>
+        <div class="tries-row" id="tries-pres1"></div>
+      </div>
+
+      <div class="unlock-box" id="unlock-1" style="display:none">
+        <div class="unlock-label">🔓 Código Desbloqueado — Capa 6</div>
+        <div class="unlock-code">CIFRADO</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px;">La Capa de Presentación cifra, comprime y da formato a los datos. ¡Acceso concedido al Piso 5!</p>
+        <button class="next-btn" onclick="goToLayer(2)">DESCENDER AL PISO 5 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ LAYER 5: SESIÓN ══════════ -->
+  <div class="screen" id="screen-2">
+    <div class="card">
+      <div class="card-layer-badge"><span class="dot"></span> Capa 5 — Sesión</div>
+      <h2>🏫 Piso 5: El Teléfono Robado</h2>
+      <div class="story-text">
+        Tras abandonar la torre por unas horas, decidís pasar a buscar a tu hijo a la escuela. Al llegar, lo encontrás frustrado.<br><br>
+        — Papá, hoy intentamos jugar al teléfono robado, ¡pero salió horrible! La maestra dividió a los chicos en grupos y nos dio un mensaje para transmitir. Pero cuando empezó el juego todos intentaban hablar al mismo tiempo. Algunos gritaban, otros todavía escuchaban, y varios inventaban sus propias versiones. ¡Nadie sabía cuándo le tocaba hablar y el mensaje nunca llegó correctamente!<br><br>
+        Pensás unos segundos y te reís. En el mundo de las redes en el que trabajás existe una solución para situaciones parecidas. Un objeto especial que comprueba si la persona está autenticada y autorizada para ver cierta información. Le decís a tu hijo:<br><br>
+        — Sí hijo, le decimos <strong>___</strong> de <strong>___</strong> en el trabajo. Básicamente comprueba que la persona viendo una información sea quien debe verla. Podés decirle a la profe que traiga una <strong>ficha</strong> para turnarse. Una ficha que funcione como clave para hablar.
+      </div>
+
+      <div class="question-block">
+        <div class="question-label">// Completá la frase</div>
+        <div class="question-text">¿Cómo se llama el objeto/mecanismo que usa la capa de sesión para controlar quién puede "hablar" en una comunicación? (Pista: la palabra en negrita es de alguna forma igual a la primera palabra de la respuesta.)</div>
+        <button class="hint-toggle" onclick="toggleHint('hint-ses1')">💡 Ver pista</button>
+        <div class="hint-box" id="hint-ses1">La palabra <strong>ficha</strong> es sinónimo de la primera parte de la respuesta. Son dos palabras.</div>
+        <div class="answer-row">
+          <input class="answer-input" id="in-ses1" placeholder="Tu respuesta..." maxlength="40" onkeydown="if(event.key==='Enter') checkTextDirect('in-ses1',['TOKEN DE SEGURIDAD','TOKEN','TOKEN DE SESION','TOKEN DE SESIÓN'],'fb-ses1',finishLayer2)">
+          <button class="submit-btn" onclick="checkTextDirect('in-ses1',['TOKEN DE SEGURIDAD','TOKEN','TOKEN DE SESION','TOKEN DE SESIÓN'],'fb-ses1',finishLayer2)">ENVIAR</button>
+        </div>
+        <div class="feedback" id="fb-ses1"></div>
+        <div class="tries-row" id="tries-ses1"></div>
+      </div>
+
+      <div class="unlock-box" id="unlock-2" style="display:none">
+        <div class="unlock-label">🔓 Código Desbloqueado — Capa 5</div>
+        <div class="unlock-code">TOKEN DE SEGURIDAD</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px;">La Capa de Sesión gestiona el inicio, mantenimiento y cierre de sesiones de comunicación. ¡Acceso concedido al Piso 4!</p>
+        <button class="next-btn" onclick="goToLayer(3)">DESCENDER AL PISO 4 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ LAYER 4: TRANSPORTE ══════════ -->
+  <div class="screen" id="screen-3">
+    <div class="card">
+      <div class="card-layer-badge"><span class="dot"></span> Capa 4 — Transporte</div>
+      <h2>📦 Piso 4: Reensamblando el Mensaje</h2>
+      <div class="story-text">
+        Al regresar a la Torre OSI Company Limited, llegás al cuarto piso. Te recibe un técnico bastante nervioso.<br><br>
+        — ¡Tenemos un problema! Un mensaje importante nos llegó, pero no tenemos idea de qué dice. Somos nuevos empleados acá ad honorem...<br><br>
+        Sobre una pantalla observás los siguientes segmentos. En este piso es normal <em>dividir la información en partes más pequeñas</em> para facilitar su transporte. Por suerte, todos los fragmentos llegaron correctamente.<br><br>
+        Tu misión es <strong>reconstruir el mensaje original</strong> y luego nombrar la acción opuesta a la segmentación.
+      </div>
+
+      <div class="question-block">
+        <div class="question-label">// Arreglá los segmentos — arrastrá o hacé clic para ordenar</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:10px;">El mensaje está compuesto por una oración gramaticalmente correcta.</p>
+        <div class="segments-grid" id="segsSource"></div>
+        <div style="font-size:0.8rem; color:var(--text-dim); margin: 8px 0 4px;">Tu orden:</div>
+        <div class="drop-zone" id="segsTarget" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="dropSeg(event)"></div>
+        <div class="answer-row" style="margin-top:6px;">
+          <input class="answer-input" id="in-transport1" placeholder="Escribí el mensaje completo..." maxlength="80" onkeydown="if(event.key==='Enter') checkTransport()">
+          <button class="submit-btn" onclick="checkTransport()">VERIFICAR</button>
+        </div>
+        <div class="feedback" id="fb-transport1"></div>
+      </div>
+
+      <div class="question-block" id="transport-q2" style="display:none">
+        <div class="question-label">// Pregunta Final — Capa Transporte</div>
+        <div class="question-text">¡Correcto! Reconstruiste el mensaje. Ahora nombrá la acción opuesta a la segmentación. (Una sola palabra)</div>
+        <div class="answer-row">
+          <input class="answer-input" id="in-transport2" placeholder="Una palabra..." maxlength="30" onkeydown="if(event.key==='Enter') checkTextDirect('in-transport2',['REENSAMBLAJE','REENSAMBLAR','REENSAMBLE','ENSAMBLAJE','ENSAMBLADO'],'fb-transport2',finishLayer3)">
+          <button class="submit-btn" onclick="checkTextDirect('in-transport2',['REENSAMBLAJE','REENSAMBLAR','REENSAMBLE','ENSAMBLAJE','ENSAMBLADO'],'fb-transport2',finishLayer3)">ENVIAR</button>
+        </div>
+        <div class="feedback" id="fb-transport2"></div>
+        <div class="tries-row" id="tries-transport2"></div>
+      </div>
+
+      <div class="unlock-box" id="unlock-3" style="display:none">
+        <div class="unlock-label">🔓 Código Desbloqueado — Capa 4</div>
+        <div class="unlock-code">REENSAMBLAJE</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px;">La Capa de Transporte segmenta datos, garantiza la entrega y controla el flujo. ¡Acceso concedido al Piso 3!</p>
+        <button class="next-btn" onclick="goToLayer(4)">DESCENDER AL PISO 3 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ LAYER 3: RED ══════════ -->
+  <div class="screen" id="screen-4">
+    <div class="card">
+      <div class="card-layer-badge"><span class="dot"></span> Capa 3 — Red</div>
+      <h2>🌐 Piso 3: El Destinatario Desconocido</h2>
+      <div class="story-text">
+        Al llegar al tercer piso de la torre, encontrás una sala llena de routers y pantallas que muestran direcciones extrañas. Un técnico se acerca corriendo.<br><br>
+        — ¡Necesito ayuda! Tenemos un paquete listo para ser enviado, pero olvidamos escribir el destinatario. Entre los documentos quedaron mezclados distintos tipos de identificadores y no sabemos cuál utilizar.<br><br>
+        El mensaje a entregar dice:<br>
+        <em>"Estimada empresa OSI Company Limited: venimos a felicitarlos por su éxito reciente. Sabemos lo difícil que fue el trabajo que los llevó a ser una de las 20 empresas más grandes del mundo. Ort Argentina."</em><br><br>
+        Junto al mensaje aparecen los únicos datos disponibles:
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:16px 20px; margin-bottom:16px; font-family:'Share Tech Mono',monospace; line-height:2.2;">
+        <div style="color:#e8b4ff">www.ort.edu.ar</div>
+        <div style="color:#ffaa55">AA:BB:CC:DD:EE:FF</div>
+        <div style="color:var(--glow)">192.168.1.25</div>
+        <div style="color:#888">https//www.ort</div>
+        <div style="color:#888">Torre Principal, Piso 3</div>
+      </div>
+
+      <div class="question-block">
+        <div class="question-label">// Seleccioná el identificador correcto</div>
+        <div class="question-text">¿Cuál de estos datos utilizará el <strong>router</strong> para que el mensaje llegue a su destino en la red?</div>
+        <div class="options">
+          <button class="opt-btn" data-letter="A" onclick="checkOptionDirect(this,'www.ort.edu.ar','192.168.1.25','fb-red1',finishLayer4)">www.ort.edu.ar</button>
+          <button class="opt-btn" data-letter="B" onclick="checkOptionDirect(this,'AA:BB:CC:DD:EE:FF','192.168.1.25','fb-red1',finishLayer4)">AA:BB:CC:DD:EE:FF</button>
+          <button class="opt-btn" data-letter="C" onclick="checkOptionDirect(this,'192.168.1.25','192.168.1.25','fb-red1',finishLayer4)">192.168.1.25</button>
+          <button class="opt-btn" data-letter="D" onclick="checkOptionDirect(this,'Torre Principal, Piso 3','192.168.1.25','fb-red1',finishLayer4)">Torre Principal, Piso 3</button>
+        </div>
+        <div class="feedback" id="fb-red1"></div>
+      </div>
+
+      <div class="unlock-box" id="unlock-4" style="display:none">
+        <div class="unlock-label">🔓 Código Desbloqueado — Capa 3</div>
+        <div class="unlock-code">192.168.1.25</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px;">La Capa de Red usa direcciones IP para enrutar paquetes entre redes distintas. ¡Acceso concedido al Piso 2!</p>
+        <button class="next-btn" onclick="goToLayer(5)">DESCENDER AL PISO 2 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ LAYER 2: ENLACE ══════════ -->
+  <div class="screen" id="screen-5">
+    <div class="card">
+      <div class="card-layer-badge"><span class="dot"></span> Capa 2 — Enlace de Datos</div>
+      <h2>📮 Piso 2: El Cartero Confundido</h2>
+      <div class="story-text">
+        Has llegado al segundo piso de la Torre OSI Company Limited. El router ya hizo su trabajo y logró llevar el mensaje a la oficina correcta. Sin embargo, todavía queda un último problema: dentro de la oficina trabajan cientos de empleados y el cartero no sabe exactamente a quién entregarle el sobre.<br><br>
+        Sobre el escritorio encontrás la siguiente información:
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:16px 20px; margin-bottom:16px; font-family:'Share Tech Mono',monospace; line-height:2;">
+        <div><span style="color:var(--text-dim)">Empresa:</span> <span style="color:var(--text)">ORT</span></div>
+        <div><span style="color:var(--text-dim)">Edificio:</span> <span style="color:var(--text)">Torre Principal</span></div>
+        <div><span style="color:var(--text-dim)">Piso:</span> <span style="color:var(--text)">2</span></div>
+        <div><span style="color:var(--text-dim)">Oficina:</span> <span style="color:var(--text)">Informática</span></div>
+        <div><span style="color:var(--text-dim)">Escritorio:</span> <span style="color:var(--glow)">AA:BB:CC:DD:EE:FF</span></div>
+      </div>
+
+      <div style="background:var(--panel2); border-left:3px solid var(--glow2); border-radius:0 8px 8px 0; padding:14px 18px; margin-bottom:16px; font-style:italic; font-size:0.95rem; color:var(--text);">
+        El cartero dice: "Ya sé en qué edificio estoy. Ya sé en qué piso estoy. Ya sé en qué oficina debo entrar... pero todavía no sé qué dato me permite identificar exactamente a la persona que debe recibir el sobre."
+      </div>
+
+      <div class="question-block">
+        <div class="question-label">// Identificá el dato correcto</div>
+        <div class="question-text">¿Qué dato debería utilizar el cartero? ¿Cómo se llama ese tipo de dirección? (Solo la <strong>abreviatura</strong>)</div>
+        <button class="hint-toggle" onclick="toggleHint('hint-enlace1')">💡 Ver pista</button>
+        <div class="hint-box" id="hint-enlace1">En este piso ya no buscamos edificios ni oficinas. Buscamos un destinatario único dentro de la red local. La frase entera no es el código, solo la abreviatura de 3 letras.</div>
+        <div class="answer-row">
+          <input class="answer-input" id="in-enlace1" placeholder="3 letras..." maxlength="20" onkeydown="if(event.key==='Enter') checkTextDirect('in-enlace1',['MAC','MAC ADDRESS','DIRECCION MAC','DIRECCIÓN MAC'],'fb-enlace1',finishLayer5)">
+          <button class="submit-btn" onclick="checkTextDirect('in-enlace1',['MAC','MAC ADDRESS','DIRECCION MAC','DIRECCIÓN MAC'],'fb-enlace1',finishLayer5)">ENVIAR</button>
+        </div>
+        <div class="feedback" id="fb-enlace1"></div>
+        <div class="tries-row" id="tries-enlace1"></div>
+      </div>
+
+      <div class="unlock-box" id="unlock-5" style="display:none">
+        <div class="unlock-label">🔓 Código Desbloqueado — Capa 2</div>
+        <div class="unlock-code">MAC</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px;">La Capa de Enlace usa direcciones MAC para entregar tramas dentro de la misma red local. ¡Acceso concedido al Piso 1 — BOSS FINAL!</p>
+        <button class="next-btn" onclick="goToLayer(6)">DESCENDER AL PISO 1 — BOSS 🔥 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ LAYER 1: FÍSICA — BOSS ══════════ -->
+  <div class="screen" id="screen-6">
+    <div class="card">
+      <div class="card-layer-badge" style="border-color:rgba(255,107,53,0.5); color:var(--glow2); background:rgba(255,107,53,0.06);">
+        <span class="dot" style="background:var(--glow2);"></span> Capa 1 — Física · 🔥 BOSS FINAL
+      </div>
+      <h2>⚡ Piso 1: Señal Fragmentada</h2>
+      <div class="story-text">
+        Has llegado al primer piso de la torre OSI Company Limited.<br>
+        El sistema está en estado crítico. La transmisión física ha sufrido una degradación severa durante el paso por el medio.<br><br>
+        Una alerta aparece en pantalla:<br>
+        <strong style="color:var(--error)">“10 bits han sido destruidos.<br>
+        La señal no puede reconstruirse sin conocimiento completo del modelo OSI.”</strong><br><br>
+        El monitor muestra la transmisión fragmentada:
+      </div>
+
+      <!-- Damaged bits display -->
+      <div class="bits-container" id="bitsDisplay">
+        010<span class="bit-unknown" id="b0">?</span>001<span class="bit-unknown" id="b1">?</span> 
+        011<span class="bit-unknown" id="b2">?</span>1111 
+        0111001<span class="bit-unknown" id="b3">?</span> 00100000<br>
+        0<span class="bit-unknown" id="b4">?</span>110101 
+        <span class="bit-unknown" id="b5">?</span>1101110 
+        00100000 
+        0<span class="bit-unknown" id="b6">?</span>100011<br>
+        0110<span class="bit-unknown" id="b7">?</span>001 
+        01110000 
+        01101111 
+        0000<span class="bit-unknown" id="b8">?</span>01<span class="bit-unknown" id="b9">?</span>
+      </div>
+
+      <div style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px; white-space:pre-line;">
+⚙️ REGLA DEL BOSS
+Hay 10 bits perdidos en total
+Cada bit pertenece al resultado final de la reconstrucción del último byte
+Para cada bit:
+Resuelves un acertijo OSI
+Obtienes la capa OSI correcta
+Esa capa tiene un valor de bit asociado
+Con los 10 bits reconstruyes la señal completa
+      </div>
+
+      <!-- Boss questions -->
+      <div class="boss-questions" id="bossQs"></div>
+
+      <!-- Final boss check -->
+      <div id="boss-final-check" style="display:none; margin-top:16px;">
+        <div class="question-block">
+          <div class="question-label">// Verificación final — Señal reconstruida</div>
+          <div class="question-text">Ingresá la secuencia de 10 bits recuperados (en orden, sin espacios):</div>
+          <div class="answer-row">
+            <input class="answer-input" id="in-boss-final" placeholder="10 bits..." maxlength="10" style="letter-spacing:0.3em;" onkeydown="if(event.key==='Enter') checkBossFinal()">
+            <button class="submit-btn" onclick="checkBossFinal()">TRANSMITIR</button>
+          </div>
+          <div class="feedback" id="fb-boss-final"></div>
+        </div>
+      </div>
+
+      <div class="unlock-box" id="unlock-6" style="display:none; border-color:var(--gold);">
+        <div class="unlock-label" style="color:var(--gold)">🏆 SEÑAL RECONSTRUIDA — Misión Completada</div>
+        <div class="unlock-code" style="font-size:1.2rem;">1101101010</div>
+        <p style="font-size:0.9rem; color:var(--text-dim); margin-bottom:16px;">La Capa Física transmite bits como señales eléctricas, ópticas o inalámbricas. ¡Completaste el viaje del mensaje!</p>
+        <button class="next-btn" style="background:linear-gradient(135deg,#664400,#aa7700); border-color:var(--gold); color:var(--gold);" onclick="showVictory()">🏆 VER RESULTADO FINAL →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ VICTORIA ══════════ -->
+  <div class="screen" id="screen-victory">
+    <div class="card">
+      <div class="victory-screen">
+        <div class="victory-icon">🏆</div>
+        <div class="victory-title">¡Misión Cumplida!</div>
+        <div class="victory-sub">Completaste el viaje del mensaje a través del Modelo OSI.</div>
+        <p style="font-size:1rem; color:var(--text); max-width:520px; margin:0 auto 24px; line-height:1.7;">
+          Atravesaste todas las capas, desde la Aplicación hasta la Física, desbloqueando cada código. ¡Demostraste que entendés cómo viaja la información por una red!
+        </p>
+
+        <div class="code-summary" id="codeSummary"></div>
+
+        <div style="background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:20px; margin: 20px 0; text-align:left;">
+          <div style="font-family:'Orbitron',monospace; font-size:0.75rem; color:var(--glow); margin-bottom:12px; letter-spacing:0.15em;">// RESUMEN OSI</div>
+          <div style="font-size:0.92rem; line-height:1.9; color:var(--text);">
+            <strong style="color:var(--glow)">7 - Aplicación:</strong> Interfaz con las aplicaciones del usuario (HTTP, FTP, DNS)<br>
+            <strong style="color:var(--glow)">6 - Presentación:</strong> Cifrado, compresión y formato de datos<br>
+            <strong style="color:var(--glow)">5 - Sesión:</strong> Gestión de sesiones y tokens de seguridad<br>
+            <strong style="color:var(--glow)">4 - Transporte:</strong> Segmentación, reensamblaje y control de flujo (TCP/UDP)<br>
+            <strong style="color:var(--glow)">3 - Red:</strong> Enrutamiento mediante direcciones IP<br>
+            <strong style="color:var(--glow)">2 - Enlace:</strong> Entrega dentro de la red local mediante direcciones MAC<br>
+            <strong style="color:var(--glow)">1 - Física:</strong> Transmisión de bits como señales eléctricas/ópticas
+          </div>
+        </div>
+
+        <button class="restart-btn" onclick="restartGame()">↩ REINICIAR MISIÓN</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  PARTICLES
+// ─────────────────────────────────────────────
+(function(){
+  const c = document.getElementById('particles');
+  const ctx = c.getContext('2d');
+  function resize(){ c.width=innerWidth; c.height=innerHeight; }
+  resize(); window.addEventListener('resize',resize);
+  const pts = Array.from({length:55},()=>({
+    x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+    vx:(Math.random()-0.5)*0.3, vy:(Math.random()-0.5)*0.3,
+    r:Math.random()*1.5+0.5, a:Math.random()
+  }));
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    pts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>c.width) p.vx*=-1;
+      if(p.y<0||p.y>c.height) p.vy*=-1;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(0,212,255,${p.a*0.4})`; ctx.fill();
+    });
+    // lines
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<120){ ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y);
+        ctx.strokeStyle=`rgba(0,212,255,${0.1*(1-d/120)})`; ctx.lineWidth=0.5; ctx.stroke(); }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+const CODES = ['HTIA','CIFRADO','TOKEN DE SEGURIDAD','REENSAMBLAJE','192.168.1.25','MAC','1101101010'];
+const LAYER_NAMES = ['Aplicación','Presentación','Sesión','Transporte','Red','Enlace de Datos','Física'];
+let currentLayer = -1;
+let appQStep = 0;
+let appLetters = ['_','_','_','_'];
+const triesCounts = {};
+
+// ─────────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────────
+function startGame(){ goToLayer(0); }
+
+function goToLayer(n){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+n).classList.add('active');
+  currentLayer = n;
+  updateNav();
+  if(n===3) initSegments();
+  if(n===6) initBoss();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showVictory(){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-victory').classList.add('active');
+  buildCodeSummary();
+  updateNav();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function restartGame(){
+  location.reload();
+}
+
+function updateNav(){
+  for(let i=0;i<7;i++){
+    const dot = document.getElementById('dot-'+i);
+    dot.classList.remove('active','done');
+    if(i < currentLayer) dot.classList.add('done');
+    else if(i === currentLayer) dot.classList.add('active');
+  }
+  const pct = currentLayer < 0 ? 0 : Math.min(100, Math.round((currentLayer/7)*100));
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ─────────────────────────────────────────────
+//  HINTS
+// ─────────────────────────────────────────────
+function toggleHint(id){
+  const el = document.getElementById(id);
+  el.classList.toggle('visible');
+}
+
+// ─────────────────────────────────────────────
+//  TRIES DOTS
+// ─────────────────────────────────────────────
+function initTries(id, max=3){
+  const el = document.getElementById(id);
+  if(!el) return;
+  triesCounts[id] = 0;
+  el.innerHTML = '<span style="margin-right:6px;font-size:0.75rem;">Intentos:</span>' +
+    Array.from({length:max},(_,i)=>`<div class="try-dot" id="${id}-dot-${i}"></div>`).join('');
+}
+
+function useTry(triesId, max=3){
+  if(!triesCounts[triesId]) triesCounts[triesId]=0;
+  const i = triesCounts[triesId];
+  const dot = document.getElementById(`${triesId}-dot-${i}`);
+  if(dot) dot.classList.add('used');
+  triesCounts[triesId]++;
+}
+
+// ─────────────────────────────────────────────
+//  LAYER 7: APPLICATION — multi-step
+// ─────────────────────────────────────────────
+let appStep = 1;
+initTriesForApp();
+
+function initTriesForApp(){
+  setTimeout(()=>{
+    initTries('tries-app1');
+    initTries('tries-app3');
+    initTries('tries-app4');
+  }, 200);
+}
+
+function nextAppQ(step){
+  document.getElementById('app-code-build').style.display='block';
+  if(step===1){
+    appStep=2;
+    document.getElementById('app-q2').style.display='block';
+    document.getElementById('app-q2').scrollIntoView({behavior:'smooth',block:'nearest'});
+  } else if(step===2){
+    appStep=3;
+    document.getElementById('app-q3').style.display='block';
+    document.getElementById('app-q3').scrollIntoView({behavior:'smooth',block:'nearest'});
+    initTries('tries-app3');
+  } else if(step===3){
+    appStep=4;
+    document.getElementById('app-q4').style.display='block';
+    document.getElementById('app-q4').scrollIntoView({behavior:'smooth',block:'nearest'});
+    initTries('tries-app4');
+  }
+}
+
+function revealLetter(letterId, val){
+  const el = document.getElementById(letterId);
+  if(el){ el.textContent=val; el.style.opacity='1'; el.style.color='var(--gold)'; }
+}
+
+function finishLayer0(){
+  revealLetter('app-letter4','A');
+  document.getElementById('app-code-build').style.display='block';
+  setTimeout(()=>{
+    document.getElementById('unlock-0').style.display='block';
+    document.getElementById('unlock-0').scrollIntoView({behavior:'smooth',block:'nearest'});
+    markDotDone(0);
+  }, 700);
+}
+
+function markDotDone(n){
+  const dot = document.getElementById('dot-'+n);
+  if(dot){ dot.classList.remove('active'); dot.classList.add('done'); }
+  document.getElementById('progressFill').style.width = Math.round(((n+1)/7)*100)+'%';
+}
+
+function finishLayer1(){ revealAndUnlock(1); }
+function finishLayer2(){ revealAndUnlock(2); }
+function finishLayer3(){ revealAndUnlock(3); }
+function finishLayer4(){ revealAndUnlock(4); }
+function finishLayer5(){ revealAndUnlock(5); }
+
+function revealAndUnlock(n){
+  setTimeout(()=>{
+    document.getElementById('unlock-'+n).style.display='block';
+    document.getElementById('unlock-'+n).scrollIntoView({behavior:'smooth',block:'nearest'});
+    markDotDone(n);
+  }, 600);
+}
+
+// ─────────────────────────────────────────────
+//  CHECK: text input (layer 7 special)
+// ─────────────────────────────────────────────
+function checkText(inputId, correct, blockId, letterId, letter, cb, step){
+  const inp = document.getElementById(inputId);
+  const val = inp.value.trim().toUpperCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const cmp = correct.toUpperCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+  if(val === cmp){
+    inp.classList.add('correct');
+    inp.disabled = true;
+    inp.closest('.question-block').querySelector('.submit-btn') && (inp.closest('.question-block').querySelector('.submit-btn').disabled=true);
+    revealLetter(letterId, letter);
+    showFeedback('fb-app'+step,'✅ ¡Correcto! Primera letra: <strong>'+letter+'</strong>','success');
+    cb(step);
+  } else {
+    inp.classList.add('wrong');
+    useTry('tries-app'+step);
+    showFeedback('fb-app'+step,'❌ Incorrecto. Intentá de nuevo.','fail');
+    setTimeout(()=>inp.classList.remove('wrong'),500);
+  }
+}
+
+// ─────────────────────────────────────────────
+//  CHECK: text input (generic)
+// ─────────────────────────────────────────────
+function checkTextDirect(inputId, valids, fbId, cb){
+  const inp = document.getElementById(inputId);
+  const val = inp.value.trim().toUpperCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const ok = valids.some(v => v.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'') === val);
+
+  if(ok){
+    inp.classList.add('correct');
+    inp.disabled = true;
+    const btn = inp.parentElement.querySelector('.submit-btn');
+    if(btn) btn.disabled = true;
+    showFeedback(fbId,'✅ ¡Correcto!','success');
+    if(cb) cb();
+  } else {
+    inp.classList.add('wrong');
+    const triesId = 'tries-'+inputId.replace('in-','');
+    useTry(triesId);
+    showFeedback(fbId,'❌ Incorrecto. Revisá las pistas.','fail');
+    setTimeout(()=>inp.classList.remove('wrong'),500);
+  }
+}
+
+// ─────────────────────────────────────────────
+//  CHECK: option (layer 7 special)
+// ─────────────────────────────────────────────
+function checkOption(btn, val, correct, letterId, letter, cb, step){
+  const container = document.getElementById('opts-app2');
+  container.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  if(val===correct){
+    btn.classList.add('correct');
+    revealLetter(letterId, letter);
+    showFeedback('fb-app2','✅ ¡Correcto! TCP pertenece a la Capa de Transporte, no a la de Aplicación. Primera letra: <strong>'+letter+'</strong>','success');
+    cb(step);
+  } else {
+    btn.classList.add('wrong');
+    showFeedback('fb-app2','❌ Incorrecto. ¿Qué protocolo no es de Aplicación?','fail');
+    setTimeout(()=>{ btn.classList.remove('wrong'); container.querySelectorAll('.opt-btn').forEach(b=>b.disabled=false); },800);
+  }
+}
+
+// ─────────────────────────────────────────────
+//  CHECK: option generic
+// ─────────────────────────────────────────────
+function checkOptionDirect(btn, val, correct, fbId, cb){
+  const allBtns = btn.closest('.options').querySelectorAll('.opt-btn');
+  allBtns.forEach(b=>b.disabled=true);
+  if(val===correct){
+    btn.classList.add('correct');
+    showFeedback(fbId,'✅ ¡Correcto! Las direcciones IP son usadas por los routers en la Capa de Red.','success');
+    if(cb) cb();
+  } else {
+    btn.classList.add('wrong');
+    showFeedback(fbId,'❌ Ese no es el identificador que usa un router. Pensá en el protocolo de la Capa de Red...','fail');
+    setTimeout(()=>{ btn.classList.remove('wrong'); allBtns.forEach(b=>b.disabled=false); },800);
+  }
+}
+
+// ─────────────────────────────────────────────
+//  FEEDBACK HELPER
+// ─────────────────────────────────────────────
+function showFeedback(id, msg, type){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.innerHTML = msg;
+  el.className = 'feedback show ' + type;
+}
+
+// ─────────────────────────────────────────────
+//  LAYER 4: TRANSPORT — segments puzzle
+// ─────────────────────────────────────────────
+const SEGMENTS = ['TU','RESPUESTA','ESTÁ','EN','LO','QUE','ACABAS','DE','HACER'];
+// Correct: "TU RESPUESTA ESTÁ EN LO QUE ACABAS DE HACER"
+let dragItem = null;
+
+function initSegments(){
+  const src = document.getElementById('segsSource');
+  const tgt = document.getElementById('segsTarget');
+  if(!src || src.children.length>0) return;
+  const shuffled = [...SEGMENTS].sort(()=>Math.random()-0.5);
+  shuffled.forEach(s=>{
+    const el = createSegTag(s);
+    src.appendChild(el);
+  });
+}
+
+function createSegTag(txt){
+  const el = document.createElement('div');
+  el.className='segment-tag';
+  el.textContent=txt;
+  el.draggable=true;
+  el.addEventListener('dragstart',()=>{ dragItem=el; el.classList.add('dragging'); });
+  el.addEventListener('dragend',()=>{ el.classList.remove('dragging'); dragItem=null; });
+  el.addEventListener('click',()=>moveToOther(el));
+  return el;
+}
+
+function moveToOther(el){
+  const src=document.getElementById('segsSource');
+  const tgt=document.getElementById('segsTarget');
+  if(el.parentElement===src) tgt.appendChild(el);
+  else src.appendChild(el);
+  syncInputFromZone();
+}
+
+function dropSeg(event){
+  event.preventDefault();
+  event.currentTarget.classList.remove('dragover');
+  if(dragItem) event.currentTarget.appendChild(dragItem);
+  syncInputFromZone();
+}
+
+function syncInputFromZone(){
+  const tgt=document.getElementById('segsTarget');
+  const words = [...tgt.children].map(c=>c.textContent.trim());
+  document.getElementById('in-transport1').value = words.join(' ');
+}
+
+function checkTransport(){
+  const val = document.getElementById('in-transport1').value.trim().toUpperCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const correct = 'TU RESPUESTA ESTA EN LO QUE ACABAS DE HACER';
+  if(val===correct){
+    document.getElementById('segsSource').querySelectorAll('.segment-tag').forEach(e=>e.style.pointerEvents='none');
+    document.getElementById('segsTarget').querySelectorAll('.segment-tag').forEach(e=>{ e.style.borderColor='var(--success)'; e.style.color='var(--success)'; e.style.pointerEvents='none'; });
+    document.getElementById('in-transport1').classList.add('correct');
+    document.getElementById('in-transport1').disabled=true;
+    showFeedback('fb-transport1','✅ ¡Perfecto! El mensaje reconstruido es correcto. Ahora respondé la pregunta final.','success');
+    setTimeout(()=>{
+      document.getElementById('transport-q2').style.display='block';
+      document.getElementById('transport-q2').scrollIntoView({behavior:'smooth',block:'nearest'});
+      initTries('tries-transport2');
+    },700);
+  } else {
+    document.getElementById('in-transport1').classList.add('wrong');
+    showFeedback('fb-transport1','❌ Todavía no. Recordá: el mensaje tiene exactamente 7 palabras y es una oración correcta.','fail');
+    setTimeout(()=>document.getElementById('in-transport1').classList.remove('wrong'),500);
+  }
+}
+
+// ─────────────────────────────────────────────
+//  LAYER 1: BOSS FINAL
+// ─────────────────────────────────────────────
+const BOSS_QS = [
+  { q:'Permito que aplicaciones como el navegador funcionen en la red.', correct:['APLICACION','APLICACIÓN','CAPA DE APLICACION','CAPA 7','7'], bit:'1' },
+  { q:'Me encargo de convertir datos para su correcta interpretación (cifrado, compresión, formato).', correct:['PRESENTACION','PRESENTACIÓN','CAPA DE PRESENTACION','CAPA 6','6'], bit:'1' },
+  { q:'Divido la información en segmentos para su transporte.', correct:['TRANSPORTE','CAPA DE TRANSPORTE','CAPA 4','4'], bit:'0' },
+  { q:'Determino rutas entre redes distintas usando direcciones IP.', correct:['RED','CAPA DE RED','CAPA 3','3','CAPA RED'], bit:'1' },
+  { q:'Identifico dispositivos dentro de una red local mediante direcciones MAC.', correct:['ENLACE','CAPA DE ENLACE','CAPA 2','2','ENLACE DE DATOS'], bit:'1' },
+  { q:'Transmito señales eléctricas, ópticas o inalámbricas por el medio físico.', correct:['FISICA','FÍSICA','CAPA FISICA','CAPA FÍSICA','CAPA 1','1'], bit:'0' },
+  { q:'Relaciono nombres de dominio (como google.com) con sus direcciones IP. Pertenezco a la misma capa que el navegador web.', correct:['APLICACION','APLICACIÓN','CAPA DE APLICACION','CAPA 7','7'], bit:'1' },
+  { q:'Uso direcciones físicas únicas grabadas en el hardware de red (48 bits, como AA:BB:CC:11:22:33).', correct:['ENLACE','CAPA DE ENLACE','CAPA 2','2','ENLACE DE DATOS','MAC'], bit:'0' },
+  { q:'Establezco y mantengo sesiones de comunicación entre dos sistemas, controlando turnos.', correct:['SESION','SESIÓN','CAPA DE SESION','CAPA DE SESIÓN','CAPA 5','5'], bit:'1' },
+  { q:'Soy el protocolo base de comunicación web (http). ¿A qué capa pertenezco?', correct:['APLICACION','APLICACIÓN','CAPA DE APLICACION','CAPA 7','7'], bit:'0' },
+];
+let bossProgress = Array(10).fill(false);
+
+function initBoss(){
+  const container = document.getElementById('bossQs');
+  if(container.children.length > 0) return;
+  BOSS_QS.forEach((bq, i)=>{
+    const div = document.createElement('div');
+    div.className = 'boss-q';
+    div.id = 'bossq-'+i;
+    div.innerHTML = `
+      <div class="boss-q-num">BIT ${i+1}</div>
+      <div class="boss-q-text">${bq.q}</div>
+      <input class="boss-q-input" id="bossInput-${i}" placeholder="Capa..." maxlength="30">
+      <button class="boss-q-btn" onclick="checkBossQ(${i})">OK</button>
+      <div class="boss-q-result" id="bossResult-${i}">?</div>
+    `;
+    div.querySelector('input').addEventListener('keydown',(e)=>{ if(e.key==='Enter') checkBossQ(i); });
+    container.appendChild(div);
+  });
+}
+
+function checkBossQ(i){
+  if(bossProgress[i]) return;
+  const inp = document.getElementById('bossInput-'+i);
+  const val = inp.value.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const ok = BOSS_QS[i].correct.some(c => c.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'') === val);
+
+  if(ok){
+    bossProgress[i]=true;
+    inp.classList.add('correct'); inp.disabled=true;
+    inp.closest('.boss-q').querySelector('.boss-q-btn').disabled=true;
+    inp.closest('.boss-q').classList.add('solved');
+    const res = document.getElementById('bossResult-'+i);
+    res.textContent = BOSS_QS[i].bit;
+    res.style.color = BOSS_QS[i].bit==='1' ? 'var(--success)' : 'var(--glow)';
+    // update display
+    const bitEl = document.getElementById('b'+i);
+    if(bitEl){ bitEl.textContent = BOSS_QS[i].bit; bitEl.className='bit-solved'; }
+
+    if(bossProgress.every(Boolean)){
+      setTimeout(()=>{
+        document.getElementById('boss-final-check').style.display='block';
+        document.getElementById('boss-final-check').scrollIntoView({behavior:'smooth',block:'nearest'});
+      },600);
+    }
+  } else {
+    inp.classList.add('wrong');
+    setTimeout(()=>inp.classList.remove('wrong'),500);
+  }
+}
+
+function checkBossFinal(){
+  const inp = document.getElementById('in-boss-final');
+  const val = inp.value.trim().replace(/\s/g,'');
+  const correct = '1101101010';
+  if(val===correct){
+    inp.classList.add('correct'); inp.disabled=true;
+    showFeedback('fb-boss-final','✅ ¡Señal restaurada! Todos los bits recuperados correctamente.','success');
+    setTimeout(()=>{
+      document.getElementById('unlock-6').style.display='block';
+      document.getElementById('unlock-6').scrollIntoView({behavior:'smooth',block:'nearest'});
+      markDotDone(6);
+      document.getElementById('progressFill').style.width='100%';
+    },700);
+  } else {
+    inp.classList.add('wrong');
+    showFeedback('fb-boss-final','❌ Secuencia incorrecta. Revisá los bits obtenidos de cada pregunta.','fail');
+    setTimeout(()=>inp.classList.remove('wrong'),500);
+  }
+}
+
+// ─────────────────────────────────────────────
+//  VICTORY SUMMARY
+// ─────────────────────────────────────────────
+function buildCodeSummary(){
+  const container = document.getElementById('codeSummary');
+  LAYER_NAMES.forEach((name,i)=>{
+    const div = document.createElement('div');
+    div.className='code-summary-item';
+    div.innerHTML=`<div class="code-summary-layer">Capa ${7-i} — ${name}</div><div class="code-summary-code">${CODES[i]}</div>`;
+    container.appendChild(div);
+  });
+}
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+window.onload = function(){
+  initTries('tries-app1');
+  initTries('tries-app3');
+  initTries('tries-app4');
+  initTries('tries-pres1');
+  initTries('tries-ses1');
+  initTries('tries-enlace1');
+};
+</script>
+</body>
+</html>
